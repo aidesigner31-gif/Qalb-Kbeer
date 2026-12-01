@@ -1,0 +1,6 @@
+{
+  "name": "رحلة المهارات الرقمية",
+  "description": "منصة ألعاب تعليمية تفاعلية للأطفال من 6 إلى 9 سنوات لتعلم المهارات الرقمية والمفردات العربية عبر ألعاب بازل الحروف.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

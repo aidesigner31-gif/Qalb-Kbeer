@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Baloo Bhaijaan 2', 'Tajawal', system-ui, -apple-system, sans-serif;
+    --font-body: 'Tajawal', system-ui, -apple-system, sans-serif;
+  }
+
+  html {
+    font-family: var(--font-body);
+    direction: rtl;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes piece-wobble {
+  0%, 100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-8px) rotate(-4deg);
+  }
+  40% {
+    transform: translateX(8px) rotate(4deg);
+  }
+  60% {
+    transform: translateX(-6px) rotate(-2deg);
+  }
+  80% {
+    transform: translateX(6px) rotate(2deg);
+  }
+}
+
+@keyframes snap-sparkle {
+  0% {
+    transform: scale(0.86);
+    filter: brightness(1.18);
+  }
+  50% {
+    transform: scale(1.09);
+    filter: brightness(1.22);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes hint-glow {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0px rgba(245, 158, 11, 0));
+  }
+  50% {
+    transform: scale(1.07);
+    filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.85));
+  }
+}
+
+@keyframes sound-bar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-16px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110px) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+.animate-gentle-float {
+  animation: gentle-float 3.2s ease-in-out infinite;
+}
+
+.animate-piece-wobble {
+  animation: piece-wobble 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-snap-sparkle {
+  animation: snap-sparkle 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hint-glow {
+  animation: hint-glow 1.3s ease-in-out infinite;
+}
+
+.animate-sound-bar {
+  animation: sound-bar 0.7s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+.animate-confetti-fall {
+  animation: confetti-fall 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gentle-float,
+  .animate-piece-wobble,
+  .animate-snap-sparkle,
+  .animate-hint-glow,
+  .animate-sound-bar,
+  .animate-confetti-fall {
+    animation: none !important;
+  }
+}
