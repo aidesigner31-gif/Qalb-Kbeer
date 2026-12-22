@@ -12,6 +12,8 @@ import {
   ChevronLeft,
   CheckCircle2,
   Home,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   VOCAB_MAP,
@@ -111,12 +113,17 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({
   // Mascot state
   const [mascotMood, setMascotMood] = useState<MascotMood>('listen');
   const [mascotMessage, setMascotMessage] = useState<string>(
-    MASCOT_DIALOGUE.pictureStep[0]
+    MASCOT_DIALOGUE.picturePreview[0]
   );
+
+  // One-time word flash preview before hiding so the child sees the word shape once
+  const [cardRunKey, setCardRunKey] = useState(0);
+  const [wordPreviewState, setWordPreviewState] = useState<'SHOWING' | 'HIDDEN'>('SHOWING');
 
   // Dragging state
   const [dragState, setDragState] = useState<DragState | null>(null);
   const slotElementsRef = useRef<Record<number, HTMLButtonElement | null>>({});
+  const hideWordTimerRef = useRef<number | null>(null);
 
   const currentVocab = vocabList[currentIndex];
   const parsedPhrase = useMemo(
@@ -171,7 +178,9 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({
     });
   }, []);
 
-  // Initialize each vocabulary card cleanly when currentIndex changes
+  const previewDurationMs = parsedPhrase.allSlots.length >= 7 ? 4200 : 3400;
+
+  // Initialize each vocabulary card cleanly when currentIndex or cardRunKey changes
   useEffect(() => {
     if (!currentVocab || phase === 'COMPLETE') return;
     slotElementsRef.current = {};
@@ -184,18 +193,35 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({
     setHintSlotIndex(null);
     setDragState(null);
     setPhase('PICTURE');
+    setWordPreviewState('SHOWING');
     setMascotMood('listen');
-    setMascotMessage(pickDialogue(MASCOT_DIALOGUE.pictureStep, currentIndex));
+    setMascotMessage(pickDialogue(MASCOT_DIALOGUE.picturePreview, currentIndex));
 
-    const timer = window.setTimeout(() => {
+    if (hideWordTimerRef.current !== null) {
+      window.clearTimeout(hideWordTimerRef.current);
+      hideWordTimerRef.current = null;
+    }
+
+    const speakTimer = window.setTimeout(() => {
       speakWord(currentVocab.word);
     }, 260);
 
+    hideWordTimerRef.current = window.setTimeout(() => {
+      hideWordTimerRef.current = null;
+      setWordPreviewState('HIDDEN');
+      setMascotMood('encourage');
+      setMascotMessage(pickDialogue(MASCOT_DIALOGUE.pictureReady, currentIndex));
+    }, previewDurationMs);
+
     return () => {
-      window.clearTimeout(timer);
+      window.clearTimeout(speakTimer);
+      if (hideWordTimerRef.current !== null) {
+        window.clearTimeout(hideWordTimerRef.current);
+        hideWordTimerRef.current = null;
+      }
       soundEngine.stopSpeaking();
     };
-  }, [currentIndex, currentVocab?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentIndex, currentVocab?.id, cardRunKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Stop speech when leaving game
   useEffect(() => {
@@ -206,6 +232,10 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({
 
   const handleStartPuzzle = useCallback(() => {
     if (!currentVocab) return;
+    if (hideWordTimerRef.current !== null) {
+      window.clearTimeout(hideWordTimerRef.current);
+      hideWordTimerRef.current = null;
+    }
     soundEngine.playPop();
     const freshShuffled = createShuffledPieces(parsedPhrase.allSlots);
     setShuffledPieces(freshShuffled);
@@ -214,6 +244,7 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({
     setWrongAttempts(0);
     setHintPieceId(null);
     setHintSlotIndex(null);
+    setWordPreviewState('HIDDEN');
     setPhase('PUZZLE');
     setMascotMood('encourage');
     setMascotMessage(pickDialogue(MASCOT_DIALOGUE.puzzleStart, currentIndex));
@@ -480,11 +511,7 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({
     setCompletedInRun([]);
     setCurrentIndex(0);
     setPhase('PICTURE');
-    setMascotMood('listen');
-    setMascotMessage(MASCOT_DIALOGUE.pictureStep[0]);
-    if (vocabList[0]) {
-      window.setTimeout(() => speakWord(vocabList[0].word), 250);
-    }
+    setCardRunKey((prev) => prev + 1);
   };
 
   const handleSelectReviewRound = (roundIdx: number) => {
@@ -498,6 +525,7 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({
       soundEngine.playPop();
       setCurrentIndex(targetVocabIndex);
       setPhase('PICTURE');
+      setCardRunKey((prev) => prev + 1);
     }
   };
 
@@ -836,10 +864,10 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({
               </div>
             </div>
 
-            {/* ==================== STEP 1: DISPLAY PICTURE ==================== */}
+            {/* ==================== STEP 1: DISPLAY PICTURE + ONE-TIME WORD PREVIEW ==================== */}
             {phase === 'PICTURE' && (
-              <section className="bg-white rounded-3xl border-2 border-sky-100 p-5 sm:p-8 shadow-sm flex flex-col items-center gap-6">
-                {/* Large Tappable Illustration Frame (NO written word shown!) */}
+              <section className="bg-white rounded-3xl border-2 border-sky-100 p-5 sm:p-8 shadow-sm flex flex-col items-center gap-5 sm:gap-6">
+                {/* Large Tappable Illustration Frame */}
                 <button
                   type="button"
                   onClick={handleStartPuzzle}
@@ -849,6 +877,42 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({
                 >
                   <VocabIllustration illustrationKey={currentVocab.illustrationKey} />
                 </button>
+
+                {/* Fixed-height Word Memory Preview Area (appears ONCE, then hides cleanly) */}
+                <div className="w-full max-w-md min-h-[108px] flex items-center justify-center">
+                  {wordPreviewState === 'SHOWING' ? (
+                    <div
+                      key={`${currentVocab.id}-${cardRunKey}`}
+                      className="w-full bg-amber-50 border-2 border-amber-300 rounded-2xl px-5 py-3.5 text-center space-y-2.5 animate-word-pop-in"
+                      aria-live="polite"
+                    >
+                      <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-amber-800">
+                        <Eye className="w-4 h-4 shrink-0" />
+                        <span>احفظ شكل الكلمة قبل أن تختفي</span>
+                      </div>
+
+                      <div className="font-display font-extrabold text-3xl sm:text-5xl text-slate-900 leading-tight">
+                        {currentVocab.word}
+                      </div>
+
+                      {/* Smooth countdown bar showing the word will disappear */}
+                      <div className="w-full h-2 bg-amber-200/80 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-amber-500 rounded-full animate-preview-shrink"
+                          style={{ animationDuration: `${previewDurationMs}ms` }}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="w-full bg-sky-50/70 border-2 border-dashed border-sky-200 rounded-2xl px-5 py-4 text-center flex items-center justify-center gap-2.5 text-slate-700 font-bold text-base sm:text-lg animate-word-pop-in"
+                      aria-live="polite"
+                    >
+                      <EyeOff className="w-5 h-5 text-sky-600 shrink-0" />
+                      <span>اختفت الكلمة! جاهز تركّب حروفها في البازل؟</span>
+                    </div>
+                  )}
+                </div>
 
                 {/* Primary Controls: Replay Audio + Start Puzzle */}
                 <div className="flex flex-wrap items-center justify-center gap-4 w-full">
@@ -881,7 +945,9 @@ export const PuzzleGame: React.FC<PuzzleGameProps> = ({
                       backgroundColor: session.accent,
                       boxShadow: `0 5px 0 ${session.accentDark}`,
                     }}
-                    className="min-h-[60px] px-9 py-3.5 rounded-2xl text-white font-display font-extrabold text-xl sm:text-2xl flex items-center gap-3 hover:brightness-105 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
+                    className={`min-h-[60px] px-9 py-3.5 rounded-2xl text-white font-display font-extrabold text-xl sm:text-2xl flex items-center gap-3 hover:brightness-105 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 ${
+                      wordPreviewState === 'HIDDEN' ? 'animate-hint-glow' : ''
+                    }`}
                   >
                     <Sparkles className="w-6 h-6" />
                     <span>ابدأ البازل</span>

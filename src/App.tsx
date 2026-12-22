@@ -15,8 +15,10 @@ import {
 import { soundEngine } from './utils/audio';
 import { Dashboard } from './components/Dashboard';
 import { PuzzleGame } from './components/PuzzleGame';
+import { WelcomeScreen } from './components/WelcomeScreen';
 
 export default function App() {
+  const [hasEntered, setHasEntered] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
   const [progress, setProgress] = useState<PlatformProgress>(() =>
     loadProgress()
@@ -58,6 +60,21 @@ export default function App() {
     });
   }, []);
 
+  const handleSpeakEntryGreeting = useCallback(() => {
+    soundEngine.speakArabic(MASCOT_DIALOGUE.entryWelcome, {
+      rate: 0.92,
+      onStart: () => setIsMascotSpeaking(true),
+      onEnd: () => setIsMascotSpeaking(false),
+    });
+  }, []);
+
+  const handleEnterPlatform = useCallback(() => {
+    soundEngine.playSnapCorrect();
+    soundEngine.stopSpeaking();
+    setHasEntered(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const handleSpeakWelcome = useCallback(() => {
     soundEngine.speakArabic(MASCOT_DIALOGUE.dashboardWelcome, {
       rate: 0.94,
@@ -94,7 +111,17 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {activeSession ? (
+      {!hasEntered ? (
+        <WelcomeScreen
+          sfxEnabled={sfxEnabled}
+          musicEnabled={musicEnabled}
+          isSpeaking={isMascotSpeaking}
+          onToggleSfx={handleToggleSfx}
+          onToggleMusic={handleToggleMusic}
+          onSpeakGreeting={handleSpeakEntryGreeting}
+          onEnter={handleEnterPlatform}
+        />
+      ) : activeSession ? (
         <PuzzleGame
           key={activeSession.id}
           session={activeSession}
